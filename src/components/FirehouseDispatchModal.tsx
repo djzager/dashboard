@@ -6,7 +6,7 @@ interface FirehouseDispatchModalProps {
   incident: Incident | null;
   isOpen: boolean;
   onClose: () => void;
-  isNewDispatch?: boolean;
+  isNewDispatch: boolean;
 }
 
 const FirehouseDispatchModal: React.FC<FirehouseDispatchModalProps> = ({
@@ -75,7 +75,7 @@ const FirehouseDispatchModal: React.FC<FirehouseDispatchModalProps> = ({
         )}
 
         {/* Firehouse dispatch card */}
-        <FirehouseDispatchCard incident={incident} />
+        <FirehouseDispatchCard incident={incident} isNewDispatch={isNewDispatch} />
       </div>
     </div>
   );

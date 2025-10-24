@@ -7,12 +7,14 @@ interface FirehouseDispatchCardProps {
   incident: Incident;
   className?: string;
   onClick?: () => void;
+  isNewDispatch?: boolean;
 }
 
 const FirehouseDispatchCard: React.FC<FirehouseDispatchCardProps> = ({
   incident,
   className = "",
   onClick,
+  isNewDispatch = false,
 }) => {
   const { dispatch, unitDispatch } = incident;
   const isOurUnitInvolved = isOurUnit(dispatch.unit_codes);
@@ -31,6 +33,8 @@ const FirehouseDispatchCard: React.FC<FirehouseDispatchCardProps> = ({
 
   // Timer - count up from dispatch time
   const [elapsedTime, setElapsedTime] = useState("");
+  const [timeUntilClose, setTimeUntilClose] = useState<number | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
     const updateTimer = () => {
@@ -55,23 +59,55 @@ const FirehouseDispatchCard: React.FC<FirehouseDispatchCardProps> = ({
             .padStart(2, "0")}`
         );
       }
+
+      // Auto-close countdown logic (only for open incidents)
+      if (dispatch.status_code === "open") {
+        const tenMinutesLater = dispatchTime + (10 * 60 * 1000); // 10 minutes in milliseconds
+        const timeLeft = tenMinutesLater - now;
+        
+        if (timeLeft <= 0) {
+          setTimeUntilClose(0);
+          setIsClosing(true);
+          // Trigger close after a brief delay
+          setTimeout(() => {
+            if (onClick) {
+              onClick(); // This would close the card
+            }
+          }, 1000);
+        } else {
+          setTimeUntilClose(timeLeft);
+        }
+      } else {
+        setTimeUntilClose(null);
+      }
     };
 
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [dispatch.created_at]);
+  }, [dispatch.created_at, dispatch.status_code, onClick]);
 
   return (
     <div
       className={`border-4 rounded-xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-xl ${bgColor} ${borderColor} ${className}`}
       onClick={onClick}
     >
-      {/* Header with centered timer */}
-      <div className={`${headerBg} px-6 py-3 flex justify-center items-center`}>
+      {/* Header with centered timer and countdown */}
+      <div className={`${headerBg} px-6 py-3 flex justify-between items-center`}>
+        <div className="flex-1"></div>
         <span className="text-4xl font-bold text-white font-mono">
           {elapsedTime}
         </span>
+        <div className="flex-1 flex justify-end">
+          {isNewDispatch && timeUntilClose !== null && timeUntilClose > 0 && (
+            <div className="text-right">
+              <div className="text-sm text-gray-300">Auto-close in:</div>
+              <div className="text-lg font-bold text-yellow-400">
+                {Math.floor(timeUntilClose / 60000)}:{(Math.floor(timeUntilClose / 1000) % 60).toString().padStart(2, '0')}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Main content */}
